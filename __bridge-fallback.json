@@ -1,1 +1,0 @@
-{"ok":false,"code":"EDGE_FUNCTION_NOT_ACTIVE","message":"Netlify dang dung rewrite du phong thay vi backend-proxy Edge Function. Kiem tra Netlify Deploy details > Edge Functions va base directory cua Git repository."}
