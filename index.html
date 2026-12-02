@@ -1,35 +1,34 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <title>Khởi Nghiệp · Client</title>
-    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
-    <style id="expo-reset">
-      /* These styles make the body full-height */
-      html,
-      body {
-        height: 100%;
-      }
-      /* These styles disable body scrolling if you are using <ScrollView> */
-      body {
-        overflow: hidden;
-      }
-      /* These styles make the root element full-height */
-      #root {
-        display: flex;
-        height: 100%;
-        flex: 1;
-      }
-    </style>
-  </head>
-
-  <body>
-    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
-    <noscript> You need to enable JavaScript to run this app. </noscript>
-    <!-- The root element for your Expo app. -->
-    <div id="root"></div>
-  <script src="/_expo/static/js/web/index-3b26f0259276906a6153807c2a03d268.js" defer></script>
+<html lang="vi">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Khởi Nghiệp</title>
+ <link rel="stylesheet" href="/platform-web/portal.css">
+ <script defer src="/platform-web/home.js"></script>
+</head>
+<body>
+ <main>
+  <p class="brand">KHỞI NGHIỆP</p>
+  <h1 id="title">Đăng nhập</h1>
+  <form id="auth">
+   <label>Tên người dùng <input name="username" required minlength="3" maxlength="40" autocomplete="username"></label>
+   <label>Mật khẩu <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password"></label>
+   <button id="submit">Đăng nhập</button>
+   <button id="toggle" type="button" class="secondary">Tạo tài khoản mới</button>
+  </form>
+  <section id="account" hidden>
+   <nav>
+    <a class="button" href="/game">Vào game</a>
+    <a class="button secondary" href="https://khoinghiep-server-production-c075f89e.up.railway.app/admin" data-admin hidden>Admin Config</a>
+    <a class="button secondary" href="https://khoinghiep-server-production-c075f89e.up.railway.app/admin/map-builder" data-admin hidden>Map Setting</a>
+   </nav>
+   <p>Một tài khoản · một tiến trình online. Máy chủ tính các phase đã trôi qua và lưu tiến trình của bạn.</p>
+   <p><a href="/api/game/export">Tải bản dữ liệu hiện tại để xem</a></p>
+   <button id="logout" class="secondary">Đăng xuất</button>
+  </section>
+  <p id="status" role="status"></p>
+  <p><a href="https://khoinghiep-server-production-c075f89e.up.railway.app/admin/login">Đăng nhập quản trị</a></p>
+ </main>
 </body>
 </html>

@@ -1,0 +1,32 @@
+/* Room v9 shares the MAIN map canvas, brush system, Road/Deco library and undo. */
+.wm-room-toggle{background:#254c63!important;color:#f5e2be!important;border:1px solid #b78a54!important;margin-left:auto;white-space:nowrap}
+.wm-room-toggle.active{background:#e7be83!important;color:#223348!important}
+.wm-room-context{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%;flex-wrap:wrap;padding:3px 4px}
+.wm-room-context .wm-room-caption{color:#f2c588;font-weight:900;font-size:10px;letter-spacing:.6px}
+.wm-room-context button,.wm-room-context select{border:1px solid #62768a;background:#253b58;color:#f5f3e9;border-radius:7px;min-height:31px;padding:5px 8px;font-size:11px;cursor:pointer}
+.wm-room-context select{max-width:150px}
+.wm-room-context .wm-room-save{background:#b98646;color:#1b2836;font-weight:900}
+.wm-room-context #wmRoomSpawn.active{outline:2px solid #ffcf51}
+.wm-room-context #wmRoomMessage{color:#d3e5d9;font-size:10px;max-width:280px;white-space:normal}
+body.wm-room-mode .wm30-house-context,body.wm-room-mode #gameSimToggle,
+body.wm-room-mode #simToggle,body.wm-room-mode #wm54OpenGameplay,
+body.wm-room-mode .tab[data-group=farm],body.wm-room-mode .tab[data-group=public],
+body.wm-room-mode .tile-option[data-code="313"],body.wm-room-mode .tile-option[data-code="314"],
+body.wm-room-mode #tileActionBuilding{display:none!important}
+body.wm-room-mode .wm30-map-title>span{font-size:0}
+body.wm-room-mode .wm30-map-title>span:after{content:'ROOM';font-size:10px}
+@media(max-width:1050px){.wm-room-context #wmRoomMessage{display:none}.wm-room-context select{max-width:110px}}
+
+body.wm-room-mode #demoBtn,body.wm-room-mode .generator-box,body.wm-room-mode #wm29NewMap,body.wm-room-mode #wm29NewHouse,body.wm-room-mode #wm29SaveHouse{display:none!important}
+
+/* v12: unused Room canvas stays pure black; never tint the entire viewport. */
+body.wm-room-mode .workspace,body.wm-room-mode .viewport{background:#000000!important}
+
+/* v13: in-Room Game Simulation reuses game_sim.js. No separate Main scale overlay. */
+.wm-room-context #wmRoomGamePreview{background:#deb175;color:#162a3d;border-color:#ebcf98;font-weight:900;white-space:nowrap}
+.wm-room-context #wmRoomGamePreview.active{background:#b9d8cf;color:#13392f;border-color:#88cbb7}
+body.wm-room-mode #knRoomCharacterReference{display:none!important}
+body.wm-room-mode.game-sim-active #wmRoomGamePreview{background:#b9d8cf;color:#13392f}
+
+/* Keep Room's expanded toolbar on one line whenever possible. */
+.wm-room-context #wmRoomMessage{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}

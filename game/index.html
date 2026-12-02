@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khởi Nghiệp · Chuẩn bị game</title>
+<style>html,body{margin:0;min-height:100%;background:#101c18;color:#f6f2e8;font:16px system-ui,-apple-system,sans-serif}main{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;box-sizing:border-box}h1{font-size:24px;margin:8px 0}p{max-width:500px;color:#b9cbbd;line-height:1.6}#counter{font-variant-numeric:tabular-nums;font-weight:700;color:#e8bc62}button{border:1px solid #8aa597;border-radius:9px;background:#214e3f;color:#fff;padding:10px 20px;cursor:pointer}</style>
+</head><body><main><h1>Đang chuẩn bị tiến trình game</h1>
+<p>Máy chủ đồng bộ các phase và bản đồ trước khi mở giao diện gốc.</p>
+<div id="counter" role="status" aria-live="polite">Đang kết nối…</div><p id="error" role="alert"></p><button id="retry" hidden>Thử lại</button></main>
+<script>
+(()=>{
+ const count=document.querySelector('#counter'), error=document.querySelector('#error'), retry=document.querySelector('#retry');
+ let busy=false, cancel=false;
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ async function getJson(path){
+  const res=await fetch(path,{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
+  if(res.status===401){location.replace('/?next=/game');throw Error('Phiên đăng nhập đã hết hạn.');}
+  const data=await res.json().catch(()=>null);
+  if(!res.ok)throw Error(data?.error||'Máy chủ trả lỗi '+res.status);
+  return data;
+ }
+ async function run(){
+  if(busy)return;
+  busy=true;retry.hidden=true;error.textContent='';
+  try{
+   for(;;){
+    const state=await getJson('/api/game/state');
+    const left=Number(state.clock?.pendingPhases||0);
+    if(!state.catchingUp && left===0){
+     count.textContent='Đang đồng bộ phiên bản asset Cloudflare…';
+     const asset=await getJson('/api/assets/manifest');
+     if(asset.version){
+      if(!/^[a-f0-9]{64}$/.test(asset.version)) throw Error('Phiên bản asset không hợp lệ.');
+      document.cookie='kn_asset_release='+asset.version+'; Path=/; Max-Age=2592000; SameSite=Lax; Secure';
+     }
+     sessionStorage.setItem('kn_view_world',String(state.mapWorld||''));
+     location.replace('/view/?play=1');
+     return;
+    }
+    count.textContent='Đang tính bù… còn '+Math.max(0,left).toLocaleString('vi-VN')+' phase';
+    await sleep(300);
+   }
+  }catch(ex){error.textContent=ex?.message||'Chưa kết nối được máy chủ.';retry.hidden=false;}
+  finally{busy=false;}
+ }
+ retry.addEventListener('click',run);run();
+})();
+</script></body></html>
