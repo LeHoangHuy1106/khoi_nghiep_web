@@ -748,6 +748,7 @@ window.KN_PARENT_ORIGINS = [location.origin];
  </div>
 </div>
 <div id="wm29FrameEditor" class="wm29-editor-backdrop" hidden><div class="wm29-editor-panel"><h3 id="wm29EditorTitle">Thiết lập Sprite</h3><p id="wm29EditorHint">Sắp xếp hoặc gán frame bằng tay, không cần đổi file PNG.</p><div class="wm29-assets" id="wm29FrameList"></div><button class="btn primary" id="wm29FrameApply">✓ Lưu cấu hình</button><button class="btn" id="wm29FrameClose">Đóng</button></div></div>
+<script src="/platform-web/road-assets.js"></script>
 <script src="asset_manifest.js?roads=3"></script>
 <script>try{const liveRegistry=sessionStorage.getItem("kn_live_builder_manifest");if(liveRegistry)window.__ASSET_MANIFEST__=JSON.parse(liveRegistry);}catch(error){console.warn("Asset registry fallback loaded",error);}</script>
 <script src="supplemental_tiles.js?ground=8"></script>
@@ -761,6 +762,10 @@ const TILE_SOURCES={};
 const supplementalTileImages = createSupplementalTileImages();
 function roadSpriteURL(row){
  const path=row.path;
+ // Resolve paths from the selected Cloudflare release into immutable /cdn/objects URLs.
+ // Keep legacy source as a fallback if /view is opened without the /game bootstrap.
+ const cdnPath=window.KNRoadAssets?.resolve(row.sourcePath||path);
+ if(cdnPath)return cdnPath;
  if(/^Asset\/Sprites\/Roads\/Level_3\/(?:20[6-9]|210)\.png$/i.test(path))return path+'?art=roads-l3-green-bank-v6';
  if(/^Asset\/Sprites\/Roads\/Level_3\/(?:20[0-5]|21[1-3])\.png$/i.test(path))return path+'?art=roads-level3-full-v5';
  if(/^Asset\/Sprites\/Roads\/Level_1\/00[0-4]\.png$/i.test(path))return path+'?art=l1-dirt-detail-v7';

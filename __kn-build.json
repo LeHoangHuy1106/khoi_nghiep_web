@@ -1,8 +1,9 @@
 {
   "app": "khoinghiep-original-view",
   "routing": "direct-railway-bearer-v1",
-  "sourceHash": "2469657f61e3ac51",
+  "sourceHash": "a8b8b5cfe55070c6",
   "uiArt": "local-netlify",
+  "roadAssets": "r2-immutable-manifest-v1",
   "uiArtCount": 119,
-  "builtAt": "2026-12-03T07:58:49.874Z"
+  "builtAt": "2026-12-03T08:24:10.409Z"
 }

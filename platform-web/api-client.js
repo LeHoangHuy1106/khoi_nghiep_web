@@ -10,7 +10,7 @@
   const nativeFetch = window.fetch.bind(window);
 
   function clearSession() {
-    try { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem('kn_view_world'); } catch {}
+    try { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem('kn_view_world'); sessionStorage.removeItem('kn_road_cdn_index_v1'); } catch {}
     document.cookie = 'kn_asset_release=; Path=/; Max-Age=0; SameSite=Lax; Secure';
   }
   function readSession() {

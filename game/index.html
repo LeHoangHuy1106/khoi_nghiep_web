@@ -6,6 +6,7 @@
 <p>Máy chủ đồng bộ các phase và bản đồ trước khi mở giao diện gốc.</p>
 <div id="counter" role="status" aria-live="polite">Đang kết nối…</div><p id="error" role="alert"></p><button id="retry" hidden>Thử lại</button></main>
 <script src="/platform-web/api-client.js"></script>
+<script src="/platform-web/road-assets.js"></script>
 <script>
 (()=>{
  const count=document.querySelector('#counter'), error=document.querySelector('#error'), retry=document.querySelector('#retry');
@@ -32,6 +33,13 @@
       if(!/^[a-f0-9]{64}$/.test(asset.version)) throw Error('Phiên bản asset không hợp lệ.');
       document.cookie='kn_asset_release='+asset.version+'; Path=/; Max-Age=2592000; SameSite=Lax; Secure';
      }
+     // The R2 release manifest already contains immutable SHA256 object keys.
+     // Pin Road tile URLs to those keys instead of relying on /Asset 302 redirects.
+     if(asset.mode==='cdn'){
+      window.KNRoadAssets.persist(window.KNRoadAssets.build(asset));
+      count.textContent='Đang kiểm tra ảnh đường trên Cloudflare R2…';
+      await window.KNRoadAssets.probe();
+     } else window.KNRoadAssets.clear();
      const registryResponse=await window.KNApi.fetch('/asset_manifest.js?roads=3');
      if(!registryResponse.ok)throw Error('Railway asset registry HTTP '+registryResponse.status);
      const registry=window.KNApi.parseAssetManifestScript(await registryResponse.text());
