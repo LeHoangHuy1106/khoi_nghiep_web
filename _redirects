@@ -1,0 +1,4 @@
+# World sprite transport only. Browser game API still calls Railway directly.
+# Netlify returns the PNG bytes under its own origin, avoiding Canvas taint.
+/cdn/*    https://khoinghiep-server-production-c075f89e.up.railway.app/cdn/:splat    200!
+/Asset/*  https://khoinghiep-server-production-c075f89e.up.railway.app/Asset/:splat  200!
