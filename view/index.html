@@ -2975,6 +2975,18 @@ async function openPlayableMap(){
    message.textContent='Đang cập nhật ảnh nhân vật chính từ Cloudflare…';
    location.replace('/game');return;
   }
+  // Bookmarked /view pages may have an old roads/character-only R2 index.
+  // Perform one refresh through /game so the loaded Deco also has CDN mappings.
+  const decoratedPath=allDecorations().map(item=>decoFrameForItem(item)?.path).find(path=>
+    typeof path==='string' && /^Asset\/Sprites\/Deco\//.test(path));
+  const decoRelease=(()=>{try{return JSON.parse(sessionStorage.getItem('kn_road_cdn_index_v1')||'null')?.version||''}catch{return''}})();
+  const decoRefreshKey='kn_deco_r2_refresh_'+decoRelease;
+  if(window.KNApi?.hasSession?.() && decoratedPath && !window.KNRoadAssets?.resolve(decoratedPath) &&
+     !sessionStorage.getItem(decoRefreshKey)){
+    sessionStorage.setItem(decoRefreshKey,'1');
+    message.textContent='Đang cập nhật danh sách Deco từ Cloudflare…';
+    location.replace('/game');return;
+  }
   setTool('pan');showGrid=false;resize();fitMap();
   message.textContent='';
   ((base,confirmed)=>confirmed(base,mainLookNormalize(null)))(baseMain,(character,appearance)=>{

@@ -89,9 +89,18 @@ function decoFrameForItem(item){
     /^Asset\/Sprites\/RoomMaterials\/(?:Walls|Gates|decorators)\//.test(item.variantPath)&&
     !item.variantPath.includes('\\')&&!item.variantPath.split('/').some(x=>x==='.'||x==='..'))return{path:item.variantPath};
  const asset=decoAsset(item.group,item.assetId);
- if(!asset)return;
+ // Older map releases stored their own frame path under group `_flat`.
+ // Preserve that original sprite instead of silently hiding the placement.
+ const legacy=typeof item.variantPath==='string' &&
+   /^Asset\/Sprites\/Deco\/.+\.png(?:[?#].*)?$/i.test(item.variantPath) &&
+   !/[\\\x00-\x1f]/.test(item.variantPath) &&
+   !item.variantPath.split(/[?#]/,1)[0].split('/').some(s=>!s||s==='.'||s==='..');
+ if(!asset)return legacy?{path:item.variantPath}:undefined;
  const frames=asset.frames?.length?asset.frames:[asset];
- return item.variantPath?frames.find(f=>f.path===item.variantPath||f.sourcePath===item.variantPath):frames[0];
+ return item.variantPath
+   ? (frames.find(f=>f.path===item.variantPath||f.sourcePath===item.variantPath) ||
+      (legacy?{path:item.variantPath}:undefined))
+   : frames[0];
 }
 function decoImage(item){
  // Saved paths identify a frame. Only the current library supplies the image URL.
@@ -604,3 +613,15 @@ function initDecoEditor(){
  requestDraw();
 }
 initDecoEditor();
+
+// Safe inspection from DevTools: KNDecoDebug() never exposes passwords/tokens.
+window.KNDecoDebug=()=>{
+ const items=allDecorations();
+ const files=items.map(item=>decoFrameForItem(item)?.path).filter(Boolean);
+ const unresolved=files.filter(path=>!window.KNRoadAssets?.resolve(path));
+ const states=files.map(path=>wm54Sprites.get(window.KNRoadAssets?.resolve(path)||path)?.state||'not-requested');
+ return {placed:items.length,framePaths:files.length,cdnMapped:files.length-unresolved.length,
+   unmapped:unresolved.length,failed:states.filter(s=>s==='error').length,
+   queued:states.filter(s=>s==='queued'||s==='loading').length,
+   unmappedSample:unresolved.slice(0,4)};
+};

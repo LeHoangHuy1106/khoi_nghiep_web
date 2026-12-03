@@ -11,6 +11,8 @@
  function assetPath(path){
   if(typeof path!=='string'||!path)return '';
   if(path.startsWith('data:image/'))return path;
+  const r2=window.KNRoadAssets?.resolve(path);
+  if(r2)return new URL(r2,location.origin).href;
   const normalized=path.replace(/^\//,'');
   if(!normalized.startsWith('Asset/Sprites/')&&!normalized.startsWith('cdn/'))return '';
   if(normalized.split('/').some(part=>part==='..'||part==='.'||!part))return '';

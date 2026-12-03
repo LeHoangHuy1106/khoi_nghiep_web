@@ -7,6 +7,8 @@
   const STORAGE = 'kn_road_cdn_index_v1';
   const ROAD_PATH = /^Asset\/Sprites\/Roads\/Level_([1-5])\/([0-4][0-9]{2})\.png$/;
   const MAIN_PATH = /^Asset\/Sprites\/MainCharacters\/[A-Za-z0-9_-]+\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.png$/;
+  const DECO_PATH = /^Asset\/Sprites\/Deco\/.+\.png$/i;
+  const ROOM_PATH = /^Asset\/Sprites\/RoomMaterials\/(?:Floors|Walls|Gates|decorators)\/.+\.png$/i;
   const HASH = /^[a-f0-9]{64}$/;
   const PNG_MAGIC = [137, 80, 78, 71, 13, 10, 26, 10];
   const SAMPLE = 'Asset/Sprites/Roads/Level_4/300.png';
@@ -24,7 +26,17 @@
     const clean = path.replace(/^\/+/, '').split(/[?#]/, 1)[0];
     return MAIN_PATH.test(clean) ? clean : null;
   }
-  function eligiblePath(path) { return roadPath(path) || characterPath(path); }
+  // A Deco filename may contain spaces or Unicode, but never URL escapes,
+  // path traversal, backslashes, or a remote origin. The immutable object
+  // key is accepted only when it exactly matches the Railway release manifest.
+  function decoPath(path) {
+    if (typeof path !== 'string' || /^[a-z][a-z0-9+.-]*:/i.test(path)) return null;
+    const clean = path.replace(/^\/+/, '').split(/[?#]/, 1)[0];
+    if (!clean || /[\\\x00-\x1f]/.test(clean) || /%(?:2e|2f|5c)/i.test(clean) ||
+        clean.split('/').some(part => !part || part === '.' || part === '..')) return null;
+    return DECO_PATH.test(clean) || ROOM_PATH.test(clean) ? clean : null;
+  }
+  function eligiblePath(path) { return roadPath(path) || characterPath(path) || decoPath(path); }
   function validate(doc) {
     if (!doc || doc.mode !== 'cdn' || !HASH.test(doc.version || '') ||
         !doc.files || typeof doc.files !== 'object' || Array.isArray(doc.files)) return null;
@@ -117,5 +129,36 @@
       throw new Error(`Sprite Main Character không phải PNG: ${url}.`);
     return { ok: true, source, url, bytes: bytes.length };
   }
-  root.KNRoadAssets = Object.freeze({ build, persist, resolve, clear, probe, probeCharacter, sample: SAMPLE });
+  function sampleDecoPath(registry) {
+    const groups = registry?.decoGroups || {};
+    const order = ['Level_4', 'Level_1', 'Level_2', 'Level_3', 'Level_5', ...Object.keys(groups)];
+    for (const group of [...new Set(order)]) for (const item of groups[group] || []) {
+      const frames = item.frames?.length ? item.frames : [item];
+      for (const frame of frames) {
+        const path = decoPath(frame.sourcePath || frame.path);
+        if (path) return path;
+      }
+    }
+    return null;
+  }
+  async function probeDeco(registry, fetcher = root.fetch?.bind(root)) {
+    const source = sampleDecoPath(registry);
+    if (!source) return { ok: true, skipped: true, reason: 'no-deco-in-registry' };
+    const url = resolve(source);
+    if (!url) throw new Error(`Release Cloudflare thiếu sprite Deco: ${source}. Kiểm tra Asset Manifest và phát hành R2.`);
+    if (typeof fetcher !== 'function') throw new Error('Không có Fetch API để kiểm tra Deco.');
+    let response;
+    try { response = await fetcher(url, { method: 'GET', credentials: 'same-origin', redirect: 'error' }); }
+    catch { throw new Error(`Không tải được Deco qua Netlify /cdn/objects: ${source}.`); }
+    if (!response.ok) throw new Error(`Sprite Deco Cloudflare trả HTTP ${response.status}: ${url}.`);
+    const type = (response.headers.get('content-type') || '').toLowerCase();
+    if (!type.startsWith('image/png') && type !== 'application/octet-stream')
+      throw new Error(`Sprite Deco trả ${type || 'Content-Type rỗng'} thay vì PNG: ${url}.`);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length < PNG_MAGIC.length || !PNG_MAGIC.every((b, i) => bytes[i] === b))
+      throw new Error(`Sprite Deco không phải PNG: ${url}.`);
+    return { ok: true, source, url, bytes: bytes.length };
+  }
+  root.KNRoadAssets = Object.freeze({ build, persist, resolve, clear, probe, probeCharacter,
+    probeDeco, sampleDecoPath, sample: SAMPLE });
 })(window);

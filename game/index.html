@@ -46,6 +46,8 @@
      if(asset.mode==='cdn'){
       count.textContent='Đang kiểm tra nhân vật chính trên Cloudflare R2…';
       await window.KNRoadAssets.probeCharacter(registry);
+      count.textContent='Đang kiểm tra hình trang trí (Deco) trên Cloudflare R2…';
+      await window.KNRoadAssets.probeDeco(registry);
      }
      sessionStorage.setItem('kn_live_builder_manifest',JSON.stringify(registry));
      sessionStorage.setItem('kn_view_world',String(state.mapWorld||''));
