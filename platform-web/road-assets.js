@@ -6,6 +6,7 @@
 (function (root) {
   const STORAGE = 'kn_road_cdn_index_v1';
   const ROAD_PATH = /^Asset\/Sprites\/Roads\/Level_([1-5])\/([0-4][0-9]{2})\.png$/;
+  const MAIN_PATH = /^Asset\/Sprites\/MainCharacters\/[A-Za-z0-9_-]+\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.png$/;
   const HASH = /^[a-f0-9]{64}$/;
   const PNG_MAGIC = [137, 80, 78, 71, 13, 10, 26, 10];
   const SAMPLE = 'Asset/Sprites/Roads/Level_4/300.png';
@@ -18,14 +19,20 @@
     if (!match || Number(match[2][0]) !== Number(match[1]) - 1) return null;
     return clean;
   }
+  function characterPath(path) {
+    if (typeof path !== 'string') return null;
+    const clean = path.replace(/^\/+/, '').split(/[?#]/, 1)[0];
+    return MAIN_PATH.test(clean) ? clean : null;
+  }
+  function eligiblePath(path) { return roadPath(path) || characterPath(path); }
   function validate(doc) {
     if (!doc || doc.mode !== 'cdn' || !HASH.test(doc.version || '') ||
         !doc.files || typeof doc.files !== 'object' || Array.isArray(doc.files)) return null;
     const files = Object.create(null);
     for (const [path, key] of Object.entries(doc.files)) {
-      if (!roadPath(path) || typeof key !== 'string') continue;
-      const match = /^objects\/([a-f0-9]{64})\/(Asset\/Sprites\/Roads\/Level_[1-5]\/[0-4][0-9]{2}\.png)$/.exec(key);
-      if (match && roadPath(match[2]) === path) files[path] = key;
+      if (!eligiblePath(path) || typeof key !== 'string') continue;
+      const match = /^objects\/([a-f0-9]{64})\/(Asset\/Sprites\/.+\.png)$/.exec(key);
+      if (match && eligiblePath(match[2]) === path) files[path] = key;
     }
     return { mode: 'cdn', version: doc.version, files };
   }
@@ -34,7 +41,7 @@
       throw new Error('Railway chưa trả phiên bản phát hành Cloudflare R2 hợp lệ.');
     const files = Object.create(null);
     for (const [logical, entry] of Object.entries(catalog.files || {})) {
-      if (!roadPath(logical) || !entry || !HASH.test(entry.sha256 || '')) continue;
+      if (!eligiblePath(logical) || !entry || !HASH.test(entry.sha256 || '')) continue;
       if (entry.key !== `objects/${entry.sha256}/${logical}`) continue;
       files[logical] = entry.key;
     }
@@ -62,7 +69,7 @@
   }
   current = load();
   function resolve(path) {
-    const logical = roadPath(path);
+    const logical = eligiblePath(path);
     if (!logical) return null;
     const key = current?.files[logical];
     return key ? '/cdn/' + key.split('/').map(encodeURIComponent).join('/') : null;
@@ -86,5 +93,29 @@
       throw new Error(`Cloudflare trả dữ liệu không phải PNG cho ${SAMPLE} (${url}).`);
     return { ok: true, path: SAMPLE, url, bytes: bytes.length };
   }
-  root.KNRoadAssets = Object.freeze({ build, persist, resolve, clear, probe, sample: SAMPLE });
+  // The game's Main Character draws a shadow even when its PNG fails to load.
+  // Verify a real idle/walk frame during /game bootstrap instead of showing an invisible player.
+  async function probeCharacter(registry, fetcher = root.fetch?.bind(root)) {
+    const characters = Array.isArray(registry?.mainCharacters) ? registry.mainCharacters : [];
+    const selected = characters.find(character => character?.id === 'main') || characters[0];
+    if (!selected) throw new Error('Asset Registry chưa có Main Character để hiển thị trong game.');
+    const choices = [selected.idle?.down, selected.frames?.down].flat();
+    const source = choices.find(path => characterPath(path));
+    if (!source) throw new Error('Asset Registry thiếu PNG đứng yên/đi xuống của Main Character.');
+    const url = resolve(source);
+    if (!url) throw new Error(`Release Cloudflare thiếu sprite Main Character: ${source}. Hãy publish lại ảnh nhân vật lên R2.`);
+    if (typeof fetcher !== 'function') throw new Error('Không có Fetch API để kiểm tra Main Character.');
+    let response;
+    try { response = await fetcher(url, { method: 'GET', credentials: 'same-origin', redirect: 'error' }); }
+    catch { throw new Error('Không kết nối được sprite Main Character qua Netlify /cdn/objects.'); }
+    if (!response.ok) throw new Error(`Sprite Main Character trả HTTP ${response.status}: ${url}. Kiểm tra R2 release và Netlify /cdn rewrite.`);
+    const type = (response.headers.get('content-type') || '').toLowerCase();
+    if (!type.startsWith('image/png') && type !== 'application/octet-stream')
+      throw new Error(`Sprite Main Character trả ${type || 'Content-Type rỗng'} thay vì PNG: ${url}.`);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length < PNG_MAGIC.length || !PNG_MAGIC.every((b, i) => bytes[i] === b))
+      throw new Error(`Sprite Main Character không phải PNG: ${url}.`);
+    return { ok: true, source, url, bytes: bytes.length };
+  }
+  root.KNRoadAssets = Object.freeze({ build, persist, resolve, clear, probe, probeCharacter, sample: SAMPLE });
 })(window);

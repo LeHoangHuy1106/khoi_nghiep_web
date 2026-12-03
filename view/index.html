@@ -832,6 +832,9 @@ function wm54SpriteNear(x,y,pad=0){
 function wm54PeekSprite(path){return wm54Sprites.get(path)?.image;}
 function wm54RequestSprite(path,priority=1){
  if(!path)return;
+ // Roads and Main Character frames use the release's content-addressed R2 URLs.
+ // This avoids /Asset redirects and cross-origin Canvas tainting on Netlify.
+ path=window.KNRoadAssets?.resolve(path)||path;
  let entry=wm54Sprites.get(path);
  if(!entry){
   entry={image:new Image(),state:'queued',priority};
@@ -865,7 +868,10 @@ function wm54LoadNearbySprites(){
    requestDraw();
   };
   entry.image.onload=()=>complete('ready');
-  entry.image.onerror=()=>complete('error');
+  entry.image.onerror=()=>{
+   if(/MainCharacters/i.test(path))console.warn('Main Character PNG tải thất bại:',path);
+   complete('error');
+  };
   entry.image.decoding='async';
   entry.image.src=path;
  }
@@ -2960,6 +2966,15 @@ async function openPlayableMap(){
   }
   const characters=wm46Chars(),baseMain=characters.find(char=>char.id==='main')||characters[0];
   if(!baseMain){message.textContent='Chưa có nhân vật chính trong thư viện.';return;}
+  // Users can bookmark /view/?play=1 and keep an older road-only asset index.
+  // Re-bootstrap through /game so the live manifest includes Main Character frames.
+  const baseSprite=baseMain.idle?.down?.[0]||baseMain.frames?.down?.[0];
+  if(window.KNApi?.hasSession?.() &&
+     window.KNRoadAssets?.resolve('Asset/Sprites/Roads/Level_4/300.png') &&
+     baseSprite && !window.KNRoadAssets?.resolve(baseSprite)){
+   message.textContent='Đang cập nhật ảnh nhân vật chính từ Cloudflare…';
+   location.replace('/game');return;
+  }
   setTool('pan');showGrid=false;resize();fitMap();
   message.textContent='';
   ((base,confirmed)=>confirmed(base,mainLookNormalize(null)))(baseMain,(character,appearance)=>{

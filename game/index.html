@@ -43,6 +43,10 @@
      const registryResponse=await window.KNApi.fetch('/asset_manifest.js?roads=3');
      if(!registryResponse.ok)throw Error('Railway asset registry HTTP '+registryResponse.status);
      const registry=window.KNApi.parseAssetManifestScript(await registryResponse.text());
+     if(asset.mode==='cdn'){
+      count.textContent='Đang kiểm tra nhân vật chính trên Cloudflare R2…';
+      await window.KNRoadAssets.probeCharacter(registry);
+     }
      sessionStorage.setItem('kn_live_builder_manifest',JSON.stringify(registry));
      sessionStorage.setItem('kn_view_world',String(state.mapWorld||''));
      location.replace('/view/?play=1');
