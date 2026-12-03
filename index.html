@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Khởi Nghiệp</title>
+ <link rel="stylesheet" href="/platform-web/portal.css">
+ <script src="/platform-web/api-client.js"></script>
+ <script defer src="/platform-web/home.js"></script>
+</head>
+<body>
+ <main>
+  <p class="brand">KHỞI NGHIỆP</p>
+  <h1 id="title">Đăng nhập</h1>
+  <form id="auth">
+   <label>Tên người dùng <input name="username" required minlength="3" maxlength="40" autocomplete="username"></label>
+   <label>Mật khẩu <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password"></label>
+   <button id="submit">Đăng nhập</button>
+   <button id="toggle" type="button" class="secondary">Tạo tài khoản mới</button>
+  </form>
+  <section id="account" hidden>
+   <nav>
+    <a class="button" href="/game">Vào game</a>
+    <a class="button secondary" href="https://khoinghiep-server-production-c075f89e.up.railway.app/admin" data-admin hidden>Admin Config</a>
+    <a class="button secondary" href="https://khoinghiep-server-production-c075f89e.up.railway.app/admin/map-builder" data-admin hidden>Map Setting</a>
+   </nav>
+   <p>Một tài khoản · một tiến trình online. Máy chủ tính các phase đã trôi qua và lưu tiến trình của bạn.</p>
+   <p><a id="exportGame" href="#">Tải bản dữ liệu hiện tại để xem</a></p>
+   <button id="logout" class="secondary">Đăng xuất</button>
+  </section>
+  <p id="status" role="status"></p>
+  <p><a href="https://khoinghiep-server-production-c075f89e.up.railway.app/admin/login">Đăng nhập quản trị</a></p>
+ </main>
+</body>
+</html>
